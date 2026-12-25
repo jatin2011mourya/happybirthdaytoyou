@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const CHAPTERS = ['intro', 'celebrate', 'cake', 'gifts', 'finale'];
+    const STEPS = ['intro', 'celebrate', 'cake', 'gifts', 'moments', 'finale'];
     const NICKNAMES = [
         'Anshit Gareeb Edition ✨',
         'Certified Legend Mode 🏆',
@@ -11,7 +11,7 @@
     ];
 
     const state = {
-        activeChapter: 'intro',
+        stepIndex: 0,
         soundEnabled: true,
         sealOpened: false,
         nicknameIndex: 0,
@@ -20,8 +20,7 @@
         micStream: null,
         micRaf: null,
         currentSlide: 0,
-        lanternCount: 0,
-        scratchCards: []
+        lanternCount: 0
     };
 
     /* =========================================================
@@ -32,25 +31,26 @@
     const confettiCanvas = document.getElementById('confettiCanvas');
     const confettiCtx = confettiCanvas.getContext('2d');
 
-    const navPills = document.querySelectorAll('.nav-pill');
+    const progressFill = document.getElementById('progressFill');
+    const stepBadge = document.getElementById('stepBadge');
     const chapterSections = document.querySelectorAll('.chapter');
     const soundToggle = document.getElementById('soundToggle');
     const confettiBurstBtn = document.getElementById('confettiBurstBtn');
     const toastEl = document.getElementById('toast');
 
-    // Chapter 1: Envelope
+    // Step 1: Envelope
     const envelopeCard = document.getElementById('envelopeCard');
     const openSealBtn = document.getElementById('openSealBtn');
     const introHint = document.getElementById('introHint');
     const enterDayBtn = document.getElementById('enterDayBtn');
 
-    // Chapter 2: Skyworks
+    // Step 2: Skyworks
     const nicknameToggle = document.getElementById('nicknameToggle');
     const nicknameText = document.getElementById('nicknameText');
     const grandFireworksBtn = document.getElementById('grandFireworksBtn');
     const toCakeBtn = document.getElementById('toCakeBtn');
 
-    // Chapter 3: Cake
+    // Step 3: Cake
     const cakeStatusBadge = document.getElementById('cakeStatusBadge');
     const cakeBody = document.getElementById('cakeBody');
     const candleButtons = document.querySelectorAll('.candle');
@@ -64,25 +64,33 @@
     const servedSlice = document.getElementById('servedSlice');
     const toGiftsBtn = document.getElementById('toGiftsBtn');
 
-    // Chapter 4: Vault
-    const vaultTabs = document.querySelectorAll('.tab-btn');
-    const vaultScratch = document.getElementById('vaultScratch');
-    const vaultMoments = document.getElementById('vaultMoments');
+    // Step 4: Scratch Cards
     const revealAllScratchBtn = document.getElementById('revealAllScratchBtn');
-    const toMomentsTabBtn = document.getElementById('toMomentsTabBtn');
+    const toMomentsBtn = document.getElementById('toMomentsBtn');
+
+    // Step 5: Spotlight / Moment Cards
     const momentViewport = document.getElementById('momentViewport');
     const prevMomentBtn = document.getElementById('prevMomentBtn');
     const nextMomentBtn = document.getElementById('nextMomentBtn');
-    const customPhotoInput = document.getElementById('customPhotoInput');
+    const momentDots = document.getElementById('momentDots');
     const toFinaleBtn = document.getElementById('toFinaleBtn');
 
-    // Chapter 5: Finale
+    // Step 6: Finale
     const lanternForm = document.getElementById('lanternForm');
     const lanternTextInput = document.getElementById('lanternTextInput');
     const presetChips = document.querySelectorAll('.chip');
     const lanternCountEl = document.getElementById('lanternCount');
     const megaCelebrateBtn = document.getElementById('megaCelebrateBtn');
     const replayBtn = document.getElementById('replayBtn');
+
+    /* =========================================================
+       POPULATE ANSHIT'S PHOTO TARGETS
+       ========================================================= */
+    if (window.ANSHIT_PHOTO_DATA) {
+        document.querySelectorAll('.anshit-photo-target').forEach((img) => {
+            img.src = window.ANSHIT_PHOTO_DATA;
+        });
+    }
 
     /* =========================================================
        TOAST HELPER
@@ -94,7 +102,7 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
             toastEl.classList.remove('is-visible');
-        }, 3200);
+        }, 3000);
     }
 
     /* =========================================================
@@ -185,7 +193,6 @@
         playHappyBirthday() {
             if (!state.soundEnabled) return;
             this.stopMelody();
-            // Classic Happy Birthday in C major (frequencies in Hz & durations in seconds)
             const song = [
                 [261.63, 0.3], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [349.23, 0.5], [329.63, 0.9],
                 [261.63, 0.3], [261.63, 0.25], [293.66, 0.5], [261.63, 0.5], [392.00, 0.5], [349.23, 0.9],
@@ -254,34 +261,36 @@
         stars.length = 0;
         petals.length = 0;
 
-        for (let i = 0; i < 130; i++) {
+        const starCount = width < 600 ? 85 : 130;
+        for (let i = 0; i < starCount; i++) {
             stars.push({
                 x: Math.random() * width,
                 y: Math.random() * height,
-                r: Math.random() * 1.6 + 0.4,
+                r: Math.random() * 1.5 + 0.4,
                 phase: Math.random() * Math.PI * 2,
                 speed: 0.015 + Math.random() * 0.03,
                 tint: Math.random() > 0.7 ? '#ffd166' : '#ffffff'
             });
         }
 
-        for (let i = 0; i < 24; i++) {
+        const petalCount = width < 600 ? 16 : 24;
+        for (let i = 0; i < petalCount; i++) {
             petals.push({
                 x: Math.random() * width,
                 y: Math.random() * height,
-                size: 5 + Math.random() * 7,
+                size: 5 + Math.random() * 6,
                 vy: 0.4 + Math.random() * 0.8,
                 vx: (Math.random() - 0.5) * 0.5,
                 rot: Math.random() * Math.PI * 2,
                 vRot: (Math.random() - 0.5) * 0.03,
-                color: Math.random() > 0.45 ? 'rgba(255, 110, 168, 0.45)' : 'rgba(255, 209, 102, 0.38)'
+                color: Math.random() > 0.45 ? 'rgba(255, 110, 168, 0.42)' : 'rgba(255, 209, 102, 0.35)'
             });
         }
     }
 
     const PALETTE = ['#ffd166', '#ff4d8d', '#7bdff2', '#c77dff', '#ffffff', '#ff9ebb'];
 
-    function launchFirework(targetX = width * (0.15 + Math.random() * 0.7), targetY = height * (0.14 + Math.random() * 0.4), forceHeart = false) {
+    function launchFirework(targetX = width * (0.15 + Math.random() * 0.7), targetY = height * (0.14 + Math.random() * 0.38), forceHeart = false) {
         const startX = width * (0.2 + Math.random() * 0.6);
         const startY = height + 10;
         const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
@@ -290,9 +299,9 @@
             y: startY,
             tx: targetX,
             ty: targetY,
-            vx: (targetX - startX) / 28,
-            vy: (targetY - startY) / 28,
-            life: 28,
+            vx: (targetX - startX) / 26,
+            vy: (targetY - startY) / 26,
+            life: 26,
             color,
             heart: forceHeart || Math.random() < 0.28,
             exploded: false,
@@ -305,7 +314,7 @@
         SoundEngine.playFireworkPop();
 
         if (fw.heart) {
-            const total = 70;
+            const total = 60;
             for (let i = 0; i < total; i++) {
                 const t = (i / total) * Math.PI * 2;
                 const hx = 16 * Math.pow(Math.sin(t), 3);
@@ -313,27 +322,27 @@
                 fw.particles.push({
                     x: fw.x,
                     y: fw.y,
-                    vx: hx * 0.24,
-                    vy: hy * 0.24,
+                    vx: hx * 0.22,
+                    vy: hy * 0.22,
                     alpha: 1,
-                    decay: 0.015 + Math.random() * 0.008,
-                    size: 2.3,
+                    decay: 0.016 + Math.random() * 0.008,
+                    size: 2.2,
                     color: '#ff6ba8'
                 });
             }
         } else {
-            const count = 64;
+            const count = 56;
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speed = 1.6 + Math.random() * 4.8;
+                const speed = 1.5 + Math.random() * 4.4;
                 fw.particles.push({
                     x: fw.x,
                     y: fw.y,
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed,
                     alpha: 1,
-                    decay: 0.014 + Math.random() * 0.01,
-                    size: 1.8 + Math.random() * 2,
+                    decay: 0.015 + Math.random() * 0.01,
+                    size: 1.8 + Math.random() * 1.8,
                     color: Math.random() > 0.25 ? fw.color : '#ffffff'
                 });
             }
@@ -352,53 +361,48 @@
         shootingStars.push({
             x: -40,
             y: height * (0.16 + Math.random() * 0.22),
-            vx: 11,
-            vy: 2.6,
-            text: wishText,
-            alpha: 1
+            vx: 10,
+            vy: 2.5,
+            text: wishText
         });
     }
 
     function launchLantern(text) {
         lanterns.push({
-            x: width * (0.14 + Math.random() * 0.72),
+            x: width * (0.16 + Math.random() * 0.68),
             y: height + 30,
-            vy: -(0.85 + Math.random() * 0.65),
+            vy: -(0.85 + Math.random() * 0.6),
             swayPhase: Math.random() * Math.PI * 2,
-            scale: 0.88 + Math.random() * 0.34,
+            scale: 0.85 + Math.random() * 0.3,
             text
         });
     }
 
-    function burstConfetti(originX = width / 2, originY = height / 2, count = 75) {
+    function burstConfetti(originX = width / 2, originY = height / 2, count = 70) {
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = 3 + Math.random() * 8;
+            const speed = 3 + Math.random() * 7.5;
             confetti.push({
                 x: originX,
                 y: originY,
                 vx: Math.cos(angle) * speed,
                 vy: Math.sin(angle) * speed - 3.5,
-                w: 6 + Math.random() * 6,
-                h: 4 + Math.random() * 8,
+                w: 6 + Math.random() * 5,
+                h: 4 + Math.random() * 7,
                 rot: Math.random() * Math.PI * 2,
                 vRot: (Math.random() - 0.5) * 0.24,
-                color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
-                alpha: 1
+                color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
             });
         }
     }
 
     function renderLoop() {
-        // Cosmos frame
         cosmosCtx.clearRect(0, 0, width, height);
 
-        // Twinkling stars
         for (let i = 0; i < stars.length; i++) {
             const s = stars[i];
             s.phase += s.speed;
-            const alpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(s.phase));
-            cosmosCtx.globalAlpha = alpha;
+            cosmosCtx.globalAlpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(s.phase));
             cosmosCtx.fillStyle = s.tint;
             cosmosCtx.beginPath();
             cosmosCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -406,7 +410,6 @@
         }
         cosmosCtx.globalAlpha = 1;
 
-        // Floating petals
         for (let i = 0; i < petals.length; i++) {
             const p = petals[i];
             p.y += p.vy;
@@ -426,12 +429,11 @@
             cosmosCtx.restore();
         }
 
-        // Cursor stardust
         for (let i = sparks.length - 1; i >= 0; i--) {
             const sp = sparks[i];
             sp.x += sp.vx;
             sp.y += sp.vy;
-            sp.alpha -= 0.03;
+            sp.alpha -= 0.032;
             if (sp.alpha <= 0) {
                 sparks.splice(i, 1);
                 continue;
@@ -444,7 +446,6 @@
         }
         cosmosCtx.globalAlpha = 1;
 
-        // Fireworks
         for (let i = fireworks.length - 1; i >= 0; i--) {
             const fw = fireworks[i];
             if (!fw.exploded) {
@@ -455,9 +456,7 @@
                 cosmosCtx.beginPath();
                 cosmosCtx.arc(fw.x, fw.y, 2.8, 0, Math.PI * 2);
                 cosmosCtx.fill();
-                if (fw.life <= 0) {
-                    explodeFirework(fw);
-                }
+                if (fw.life <= 0) explodeFirework(fw);
             } else {
                 for (let j = fw.particles.length - 1; j >= 0; j--) {
                     const pt = fw.particles[j];
@@ -478,13 +477,10 @@
                     cosmosCtx.fill();
                 }
                 cosmosCtx.globalAlpha = 1;
-                if (fw.particles.length === 0) {
-                    fireworks.splice(i, 1);
-                }
+                if (fw.particles.length === 0) fireworks.splice(i, 1);
             }
         }
 
-        // Wish shooting stars
         for (let i = shootingStars.length - 1; i >= 0; i--) {
             const st = shootingStars[i];
             st.x += st.vx;
@@ -515,12 +511,11 @@
             }
         }
 
-        // Sky lanterns
         for (let i = lanterns.length - 1; i >= 0; i--) {
             const ln = lanterns[i];
             ln.y += ln.vy;
             ln.swayPhase += 0.02;
-            const drawX = ln.x + Math.sin(ln.swayPhase) * 16;
+            const drawX = ln.x + Math.sin(ln.swayPhase) * 14;
             if (ln.y < -100) {
                 lanterns.splice(i, 1);
                 continue;
@@ -529,15 +524,14 @@
             cosmosCtx.translate(drawX, ln.y);
             cosmosCtx.scale(ln.scale, ln.scale);
 
-            const glow = cosmosCtx.createRadialGradient(0, 0, 4, 0, 0, 42);
+            const glow = cosmosCtx.createRadialGradient(0, 0, 4, 0, 0, 40);
             glow.addColorStop(0, 'rgba(255, 214, 120, 0.72)');
             glow.addColorStop(1, 'rgba(255, 95, 109, 0)');
             cosmosCtx.fillStyle = glow;
             cosmosCtx.beginPath();
-            cosmosCtx.arc(0, 0, 42, 0, Math.PI * 2);
+            cosmosCtx.arc(0, 0, 40, 0, Math.PI * 2);
             cosmosCtx.fill();
 
-            // Lantern body
             const bodyGrad = cosmosCtx.createLinearGradient(0, -24, 0, 18);
             bodyGrad.addColorStop(0, '#ff8e53');
             bodyGrad.addColorStop(1, '#ffd166');
@@ -550,7 +544,6 @@
             cosmosCtx.closePath();
             cosmosCtx.fill();
 
-            // Core flame
             cosmosCtx.fillStyle = '#fff9d6';
             cosmosCtx.beginPath();
             cosmosCtx.arc(0, 12, 4, 0, Math.PI * 2);
@@ -565,7 +558,6 @@
             cosmosCtx.restore();
         }
 
-        // Confetti frame
         confettiCtx.clearRect(0, 0, width, height);
         for (let i = confetti.length - 1; i >= 0; i--) {
             const c = confetti[i];
@@ -589,7 +581,6 @@
         requestAnimationFrame(renderLoop);
     }
 
-    // Subtle pointer stardust + click sky for fireworks
     window.addEventListener('pointermove', (e) => {
         if (Math.random() > 0.45) return;
         sparks.push({
@@ -597,70 +588,63 @@
             y: e.clientY,
             vx: (Math.random() - 0.5) * 1.1,
             vy: (Math.random() - 0.5) * 1.1 - 0.3,
-            r: 1 + Math.random() * 1.8,
-            alpha: 0.75,
+            r: 1 + Math.random() * 1.7,
+            alpha: 0.72,
             color: Math.random() > 0.5 ? '#ffd166' : '#ff7eb6'
         });
     });
 
     document.addEventListener('click', (e) => {
-        if (state.activeChapter !== 'celebrate' && state.activeChapter !== 'finale') return;
-        if (e.target.closest('button, a, input, label, .glass-card, .top-hud')) return;
+        const currentName = STEPS[state.stepIndex];
+        if (currentName !== 'celebrate' && currentName !== 'finale') return;
+        if (e.target.closest('button, a, input, .glass-card, .step-hud, .portrait-halo')) return;
         launchFirework(e.clientX, e.clientY, Math.random() < 0.35);
     });
 
     confettiBurstBtn.addEventListener('click', () => {
         SoundEngine.playChime();
-        burstConfetti(width * 0.5, height * 0.35, 80);
+        burstConfetti(width * 0.5, height * 0.35, 75);
     });
 
     /* =========================================================
-       CHAPTER NAVIGATION
+       STRICT STEP-BY-STEP PROGRESSION
        ========================================================= */
-    function goToChapter(target) {
-        if (!CHAPTERS.includes(target)) return;
-        state.activeChapter = target;
+    function goToStep(index) {
+        if (index < 0 || index >= STEPS.length) return;
+        state.stepIndex = index;
+        const stepName = STEPS[index];
 
-        if (target !== 'cake') {
+        if (stepName !== 'cake') {
             stopMicBlow();
         }
 
-        chapterSections.forEach((sec) => {
-            const isTarget = sec.dataset.chapter === target;
+        chapterSections.forEach((sec, idx) => {
+            const isTarget = idx === index;
             sec.classList.toggle('is-active', isTarget);
             sec.setAttribute('aria-hidden', String(!isTarget));
         });
 
-        navPills.forEach((pill) => {
-            pill.classList.toggle('is-active', pill.dataset.target === target);
-        });
-
-        if (window.location.hash !== `#${target}`) {
-            history.replaceState(null, '', `#${target}`);
-        }
+        stepBadge.textContent = `Step ${index + 1} of ${STEPS.length}`;
+        progressFill.style.width = `${((index + 1) / STEPS.length) * 100}%`;
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        if (target === 'celebrate') {
+        if (stepName === 'celebrate') {
             launchFireworksVolley(5);
-        } else if (target === 'gifts') {
-            initScratchCanvases();
-        } else if (target === 'finale' && state.lanternCount === 0) {
+        } else if (stepName === 'gifts') {
+            requestAnimationFrame(initScratchCanvases);
+        } else if (stepName === 'finale' && state.lanternCount === 0) {
             setTimeout(() => releaseLanternWithText('Happy Birthday Anshit ✨'), 350);
         }
     }
 
-    navPills.forEach((pill) => {
-        pill.addEventListener('click', () => goToChapter(pill.dataset.target));
-    });
-
     /* =========================================================
-       CHAPTER 1: ENVELOPE
+       STEP 1: ENVELOPE
        ========================================================= */
     function openEnvelope() {
         if (state.sealOpened) return;
         state.sealOpened = true;
         envelopeCard.classList.add('is-open');
-        introHint.textContent = 'Invitation unwrapped! Ready when you are ✨';
+        introHint.textContent = 'Invitation unwrapped! Tap below to begin ✨';
         enterDayBtn.classList.remove('is-hidden');
 
         SoundEngine.playChime();
@@ -670,11 +654,11 @@
     openSealBtn.addEventListener('click', openEnvelope);
     enterDayBtn.addEventListener('click', () => {
         SoundEngine.playChime();
-        goToChapter('celebrate');
+        goToStep(1);
     });
 
     /* =========================================================
-       CHAPTER 2: SKYWORKS
+       STEP 2: SKYWORKS
        ========================================================= */
     nicknameToggle.addEventListener('click', () => {
         state.nicknameIndex = (state.nicknameIndex + 1) % NICKNAMES.length;
@@ -683,14 +667,14 @@
     });
 
     grandFireworksBtn.addEventListener('click', () => {
-        launchFireworksVolley(9);
-        burstConfetti(width * 0.5, height * 0.3, 60);
+        launchFireworksVolley(8);
+        burstConfetti(width * 0.5, height * 0.3, 55);
     });
 
-    toCakeBtn.addEventListener('click', () => goToChapter('cake'));
+    toCakeBtn.addEventListener('click', () => goToStep(2));
 
     /* =========================================================
-       CHAPTER 3: INTERACTIVE CAKE, MIC BLOW & SLICING
+       STEP 3: INTERACTIVE CAKE, MIC BLOW & SLICING
        ========================================================= */
     function extinguishCandle(btn) {
         const idx = btn.dataset.candle;
@@ -707,7 +691,7 @@
 
     function onAllCandlesOut() {
         stopMicBlow();
-        cakeStatusBadge.textContent = 'Step 2 · Lock a wish into the sky & click the cake to cut it!';
+        cakeStatusBadge.textContent = 'Make a wish & tap Cut the Cake!';
         blowAllBtn.classList.add('is-hidden');
         micBlowBtn.classList.add('is-hidden');
         wishForm.classList.remove('is-hidden');
@@ -776,7 +760,7 @@
             };
             detect();
         } catch {
-            showToast('Mic access denied—tap the candles or click "Blow All Candles"!');
+            showToast('Mic access denied—tap the candles or "Blow All Candles"!');
         }
     }
 
@@ -816,7 +800,7 @@
         toGiftsBtn.classList.remove('is-hidden');
         cakeStatusBadge.textContent = 'Cake cut! Happy Birthday, Anshit! 🎉';
 
-        burstConfetti(width * 0.5, height * 0.5, 95);
+        burstConfetti(width * 0.5, height * 0.5, 90);
         launchFireworksVolley(4);
         SoundEngine.playHappyBirthday();
     }
@@ -827,10 +811,10 @@
         performCakeCut();
     });
 
-    toGiftsBtn.addEventListener('click', () => goToChapter('gifts'));
+    toGiftsBtn.addEventListener('click', () => goToStep(3));
 
     /* =========================================================
-       CHAPTER 4: SCRATCH CARDS & MOMENT CAROUSEL
+       STEP 4: SCRATCH CARDS
        ========================================================= */
     function paintFoil(canvas) {
         const rect = canvas.parentElement.getBoundingClientRect();
@@ -848,7 +832,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Diagonal metallic sheen stripes
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.lineWidth = 8;
         for (let x = -canvas.height; x < canvas.width + canvas.height; x += 28) {
@@ -863,7 +846,7 @@
         ctx.textAlign = 'center';
         ctx.fillText('✨ SCRATCH TO REVEAL ✨', canvas.width / 2, canvas.height / 2 - 4);
         ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('VIP Birthday Perk', canvas.width / 2, canvas.height / 2 + 18);
+        ctx.fillText('Swipe with finger or mouse', canvas.width / 2, canvas.height / 2 + 18);
     }
 
     function checkScratchReveal(card, canvas) {
@@ -876,7 +859,7 @@
             sampled++;
             if (pixels[i] === 0) cleared++;
         }
-        if (sampled > 0 && cleared / sampled > 0.42) {
+        if (sampled > 0 && cleared / sampled > 0.4) {
             revealScratchCard(card);
         }
     }
@@ -886,12 +869,11 @@
         card.classList.add('is-revealed');
         SoundEngine.playChime();
         const rect = card.getBoundingClientRect();
-        burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 35);
+        burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
     }
 
     function initScratchCanvases() {
-        const canvases = document.querySelectorAll('.scratch-canvas');
-        canvases.forEach((canvas) => {
+        document.querySelectorAll('.scratch-canvas').forEach((canvas) => {
             const card = canvas.closest('.scratch-card');
             if (card.classList.contains('is-revealed') || canvas.dataset.ready === '1') return;
 
@@ -907,7 +889,7 @@
                 const ctx = canvas.getContext('2d');
                 ctx.globalCompositeOperation = 'destination-out';
                 ctx.beginPath();
-                ctx.arc(x, y, 22, 0, Math.PI * 2);
+                ctx.arc(x, y, 24, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.globalCompositeOperation = 'source-over';
             };
@@ -938,25 +920,14 @@
         });
     });
 
-    function switchVaultTab(tabName) {
-        vaultTabs.forEach((btn) => {
-            const active = btn.dataset.vault === tabName;
-            btn.classList.toggle('is-active', active);
-            btn.setAttribute('aria-selected', String(active));
-        });
-        vaultScratch.classList.toggle('is-active', tabName === 'scratch');
-        vaultMoments.classList.toggle('is-active', tabName === 'moments');
-    }
+    toMomentsBtn.addEventListener('click', () => goToStep(4));
 
-    vaultTabs.forEach((btn) => {
-        btn.addEventListener('click', () => switchVaultTab(btn.dataset.vault));
-    });
-    toMomentsTabBtn.addEventListener('click', () => switchVaultTab('moments'));
-
-    // Moment carousel
+    /* =========================================================
+       STEP 5: SPOTLIGHT & MOMENT CARDS
+       ========================================================= */
     function setSlide(index) {
         const slides = momentViewport.querySelectorAll('.moment-slide');
-        const dots = document.getElementById('momentDots').querySelectorAll('.dot');
+        const dots = momentDots.querySelectorAll('.dot');
         if (slides.length === 0) return;
 
         state.currentSlide = (index + slides.length) % slides.length;
@@ -966,12 +937,11 @@
 
     prevMomentBtn.addEventListener('click', () => setSlide(state.currentSlide - 1));
     nextMomentBtn.addEventListener('click', () => setSlide(state.currentSlide + 1));
-    document.getElementById('momentDots').addEventListener('click', (e) => {
+    momentDots.addEventListener('click', (e) => {
         const dot = e.target.closest('.dot');
         if (dot) setSlide(Number(dot.dataset.slide));
     });
 
-    // Touch swipe for mobile carousel
     let touchStartX = 0;
     momentViewport.addEventListener('touchstart', (e) => {
         touchStartX = e.touches[0].clientX;
@@ -983,46 +953,10 @@
         }
     }, { passive: true });
 
-    // Local custom photo preview
-    customPhotoInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        const slides = momentViewport.querySelectorAll('.moment-slide');
-        const newIdx = slides.length;
-
-        const article = document.createElement('article');
-        article.className = 'moment-slide';
-        article.dataset.slide = String(newIdx);
-        article.innerHTML = `
-            <div class="moment-art">
-                <img class="custom-slide-img" alt="Custom birthday memory">
-                <span class="moment-badge">Your Photo</span>
-            </div>
-            <div class="moment-copy">
-                <h3>Custom Memory</h3>
-                <p>Added directly from your device for this celebration preview.</p>
-            </div>
-        `;
-        article.querySelector('img').src = url;
-        momentViewport.appendChild(article);
-
-        const dot = document.createElement('button');
-        dot.className = 'dot';
-        dot.type = 'button';
-        dot.dataset.slide = String(newIdx);
-        dot.setAttribute('aria-label', `Slide ${newIdx + 1}`);
-        document.getElementById('momentDots').appendChild(dot);
-
-        setSlide(newIdx);
-        showToast('Custom photo added to preview!');
-        customPhotoInput.value = '';
-    });
-
-    toFinaleBtn.addEventListener('click', () => goToChapter('finale'));
+    toFinaleBtn.addEventListener('click', () => goToStep(5));
 
     /* =========================================================
-       CHAPTER 5: LANTERNS & REPLAY
+       STEP 6: LANTERNS & REPLAY
        ========================================================= */
     function releaseLanternWithText(text) {
         launchLantern(text);
@@ -1047,7 +981,7 @@
 
     megaCelebrateBtn.addEventListener('click', () => {
         launchFireworksVolley(10);
-        burstConfetti(width * 0.5, height * 0.35, 110);
+        burstConfetti(width * 0.5, height * 0.35, 100);
         SoundEngine.playHappyBirthday();
         ['Happy Birthday!', 'Stay Legendary ✨', 'Best Year Ahead 🚀'].forEach((msg, i) => {
             setTimeout(() => releaseLanternWithText(msg), i * 350);
@@ -1055,11 +989,10 @@
     });
 
     replayBtn.addEventListener('click', () => {
-        // Reset interactive state for a fresh replay
         SoundEngine.stopMelody();
         state.sealOpened = false;
         envelopeCard.classList.remove('is-open');
-        introHint.textContent = 'Tap the golden wax seal to unwrap your surprise';
+        introHint.textContent = 'Tap the golden wax seal to unwrap';
         enterDayBtn.classList.add('is-hidden');
 
         state.candlesOut.clear();
@@ -1067,7 +1000,7 @@
         candleButtons.forEach((b) => b.classList.remove('is-out', 'is-blowing'));
         cakeBody.classList.remove('is-cut', 'is-cuttable');
         servedSlice.classList.add('is-hidden');
-        cakeStatusBadge.textContent = 'Step 1 · Tap each candle (or blow into your mic) to make a wish';
+        cakeStatusBadge.textContent = 'Tap all 5 candles (or blow via mic)';
         blowAllBtn.classList.remove('is-hidden');
         micBlowBtn.classList.remove('is-hidden');
         wishForm.classList.add('is-hidden');
@@ -1080,7 +1013,8 @@
             delete canvas.dataset.ready;
         });
 
-        goToChapter('intro');
+        setSlide(0);
+        goToStep(0);
     });
 
     /* =========================================================
@@ -1088,7 +1022,7 @@
        ========================================================= */
     window.addEventListener('resize', () => {
         resizeCanvases();
-        if (state.activeChapter === 'gifts') {
+        if (STEPS[state.stepIndex] === 'gifts') {
             initScratchCanvases();
         }
     });
@@ -1096,9 +1030,5 @@
     resizeCanvases();
     initAmbientSky();
     renderLoop();
-
-    const initialHash = window.location.hash.replace('#', '');
-    if (CHAPTERS.includes(initialHash) && initialHash !== 'intro') {
-        goToChapter(initialHash);
-    }
+    goToStep(0);
 })();
